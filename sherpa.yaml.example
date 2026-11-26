@@ -1,0 +1,46 @@
+# Sherpa configuration. Copy to sherpa.yaml and edit.
+# Everything here has a sane default, so a minimal file works too.
+
+# Your experience level. Sets where the hint ladder starts and how much
+# each hint spells out. One of: beginner | intermediate | advanced.
+level: beginner
+
+# Safety: Sherpa refuses to touch a target that isn't in scope.
+# These ranges cover the private lab networks used by TryHackMe, HackTheBox,
+# PortSwigger and friends. Public targets are blocked unless you flip the flag.
+scope:
+  allow:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  allow_public: false   # keep this false unless you know exactly what you're doing
+
+# Which model does what. "planner" builds the solution map once per room and
+# wants a capable model; "coach" serves hints and can be cheaper/faster.
+profiles:
+  planner:
+    provider: gemini
+    model: gemini-flash-latest
+  coach:
+    provider: gemini
+    model: gemini-flash-latest
+
+# Provider endpoints. All of these speak the OpenAI chat API except where
+# noted. You rarely need to touch this — just set the matching key in .env.
+providers:
+  gemini:
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+  groq:
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+  ollama:
+    base_url: http://localhost:11434/v1
+    api_key_env: OLLAMA_API_KEY
+  openai:
+    base_url: https://api.openai.com/v1
+    api_key_env: OPENAI_API_KEY
+  anthropic:
+    api: anthropic           # native Messages API, not OpenAI-compatible
+    base_url: https://api.anthropic.com/v1
+    api_key_env: ANTHROPIC_API_KEY

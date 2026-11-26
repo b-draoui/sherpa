@@ -1,0 +1,23 @@
+# Secrets and local config
+.env
+sherpa.yaml
+
+# Sherpa runtime state (sessions, recon output, terminal logs)
+.sherpa/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

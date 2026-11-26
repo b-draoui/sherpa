@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sherpa-ctf"
+version = "0.1.0"
+description = "A CTF coach that holds the rope while you make the climb — graded hints instead of answers."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Belhassen" }]
+keywords = ["ctf", "pentest", "tryhackme", "hackthebox", "learning", "cybersecurity"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+dependencies = [
+    "requests>=2.31",
+    "PyYAML>=6.0",
+    "rich>=13.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+embeddings = ["sentence-transformers>=2.2"]
+
+[project.scripts]
+sherpa = "sherpa.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/your-username/sherpa"
+Issues = "https://github.com/your-username/sherpa/issues"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sherpa*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

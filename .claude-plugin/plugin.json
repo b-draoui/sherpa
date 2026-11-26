@@ -1,0 +1,14 @@
+{
+  "name": "sherpa",
+  "version": "0.1.0",
+  "description": "A CTF coach that guides you up the box instead of climbing it for you. Graded hints for TryHackMe/HackTheBox practice boxes, never the answer.",
+  "author": "Belhassen",
+  "license": "MIT",
+  "keywords": ["ctf", "pentest", "learning", "tryhackme", "hackthebox"],
+  "mcpServers": {
+    "sherpa": {
+      "command": "sherpa",
+      "args": ["mcp"]
+    }
+  }
+}
