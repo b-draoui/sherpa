@@ -14,7 +14,7 @@ from . import __version__
 from .capture import CaptureError, read_tail, start_capture, stop_capture
 from .coach import give_hint
 from .config import STATE_DIR, Config, ConfigError, load_config
-from .llm import LLMClient
+from .llm import LLMClient, load_usage
 from .planner import PlannerError, build_session
 from .recon import run_recon
 from .scope import ScopeError, check_target
@@ -84,9 +84,10 @@ def cmd_init(args) -> None:
     console.print(table)
 
     console.print(Panel.fit(
-        "Set a provider key before scanning. The free default is Gemini:\n"
-        "  1. get a key at https://aistudio.google.com/apikey\n"
-        "  2. put it in a .env file:  GEMINI_API_KEY=...\n"
+        "Set free provider keys in a .env file before scanning:\n"
+        "  1. NVIDIA_API_KEY      https://build.nvidia.com  (main: GLM-5.3, DeepSeek V4)\n"
+        "  2. OPENROUTER_API_KEY  https://openrouter.ai/keys  (backup)\n"
+        "  3. optional extra backups: GEMINI_API_KEY, GROQ_API_KEY\n"
         "Then:  sherpa providers",
         title="Next step", border_style="cyan"))
 
@@ -103,8 +104,26 @@ def cmd_providers(args) -> None:
         mark = "[green]yes[/green]" if ok else "[red]no[/red]"
         table.add_row(name, mark, detail if not ok else "")
     console.print(table)
-    roles = ", ".join(f"{r}={p.provider}:{p.model}" for r, p in cfg.profiles.items())
-    console.print(f"[dim]Active roles:[/dim] {roles}")
+    catalogs: dict[str, set[str] | None] = {}
+
+    def tag(p) -> str:
+        if not cfg.has_key(p.provider):
+            return " [dim](no key, skipped)[/dim]"
+        if p.provider not in catalogs:
+            catalogs[p.provider] = llm.list_models(p.provider)
+        ids = catalogs[p.provider]
+        if ids and p.model not in ids:
+            return " [yellow](not served any more? fix it in sherpa.yaml)[/yellow]"
+        return ""
+
+    for role, prof in cfg.profiles.items():
+        console.print(f"[bold]{role}[/bold] tries, in order:")
+        for i, p in enumerate(prof.chain(), 1):
+            console.print(f"  {i}. {p.provider}:{p.model}{tag(p)}")
+    usage = load_usage()
+    if usage:
+        used = ", ".join(f"{k}={v}" for k, v in sorted(usage.items()))
+        console.print(f"[dim]Model calls today:[/dim] {used}")
 
 
 def cmd_scan(args) -> None:

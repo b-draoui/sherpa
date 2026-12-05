@@ -129,8 +129,8 @@ agent can coach you through a box with the same nudge-first rules. See
 - **[nmap](https://nmap.org)** — recommended, for service detection. On Kali it's
   already there; otherwise `sudo apt install nmap` or the equivalent.
 - **[tmux](https://github.com/tmux/tmux)** — optional, only for `coach --look`.
-- **One API key** for a language model. The free tier of Google Gemini is the
-  default and costs nothing. More on that below.
+- **One free API key** for a language model (NVIDIA's, ideally). More on that
+  below.
 
 ---
 
@@ -138,27 +138,27 @@ agent can coach you through a box with the same nudge-first rules. See
 
 ```bash
 # 1. get the code
-git clone https://github.com/your-username/sherpa.git
+git clone https://github.com/b-draoui/sherpa.git
 cd sherpa
 
-# 2. install it (this adds the `sherpa` command)
+# 2. make a virtual environment (Ubuntu, Debian and Kali refuse a plain
+#    `pip install`, and this keeps Sherpa's packages out of your system Python)
+sudo apt install python3-venv      # once, if it's missing
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 3. install it (this adds the `sherpa` command)
 pip install -e .
 
-# 3. set up the config folder and check your tools
+# 4. set up the config folder and check your tools
 sherpa init
 ```
 
 `sherpa init` creates a `~/.sherpa/` folder, writes a starter config there, and
 tells you whether nmap and tmux are installed.
 
-If `pip install -e .` complains on a managed system (common on Kali), use a
-virtual environment:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-```
+Each new terminal needs `source .venv/bin/activate` (run in the sherpa folder)
+before the `sherpa` command works.
 
 Want semantic search over your writeups (optional, heavier)? Install the extra:
 
@@ -170,28 +170,48 @@ pip install -e '.[embeddings]'
 
 ## Getting a free API key
 
-Sherpa needs a language model to plan and to reword hints. The default is Google
-Gemini's free tier — no credit card.
+Sherpa needs a language model to plan and to reword hints. Every default is free,
+and the models are picked for how well they actually do on security work:
 
-1. Go to <https://aistudio.google.com/apikey> and create a key.
-2. In the project folder, copy the example environment file:
+| role | tried in this order |
+|------|---------------------|
+| planner (once per box) | GLM-5.3 → DeepSeek V4 Pro (NVIDIA) → Nemotron 3 Ultra → Gemma 4 31B (OpenRouter) → Gemini Flash → gpt-oss-120b (Groq) |
+| coach (rewording hints) | DeepSeek V4.1 Flash (NVIDIA) → Nemotron 3 Ultra → Gemma 4 31B (OpenRouter) → Gemini Flash → gpt-oss-120b (Groq) |
+
+GLM-5.3 and DeepSeek V4 are the strongest open-weight models on independent cyber
+evaluations; NVIDIA serves the full-size versions for free, so **the NVIDIA key is
+the one that matters**. OpenRouter's free list changes often and is weaker on security;
+it's there so a busy NVIDIA endpoint doesn't stop you. Gemini and Groq come last.
+
+1. Get a free NVIDIA key at <https://build.nvidia.com> (sign in, then "Get API Key").
+2. Get a free OpenRouter key at <https://openrouter.ai/keys> as a backup.
+3. Copy the example environment file and paste the keys in:
    ```bash
    cp .env.example .env
    ```
-3. Open `.env` and paste your key:
    ```
-   GEMINI_API_KEY=your-key-here
+   NVIDIA_API_KEY=nvapi-...
+   OPENROUTER_API_KEY=sk-or-...
    ```
 4. Check it works:
    ```bash
    sherpa providers
    ```
-   You should see `gemini` marked reachable.
+   You should see the providers reachable and each role's model chain. A model id a
+   provider stopped serving is flagged in yellow, so you can swap it in `sherpa.yaml`.
 
-Prefer something else? [Groq](https://console.groq.com/keys) is also free — set
-`GROQ_API_KEY` instead and point the profiles at it in `sherpa.yaml`. Or run fully
-offline with a local [Ollama](https://ollama.com) model. You're never tied to one
-provider.
+A busy model is retried, then Sherpa moves down the list and skips any provider you
+have no key for. `GEMINI_API_KEY` and `GROQ_API_KEY` are optional extra backups. Or
+run fully offline with a local [Ollama](https://ollama.com) model.
+
+### How many boxes a day does the free tier cover?
+
+A box costs one planner call at `sherpa scan`, plus one call each time you ask
+`sherpa coach` a *specific* question. A plain `sherpa coach` / `sherpa next` serves
+the stored hint and costs nothing. A typical box lands around 10 to 20 calls.
+NVIDIA's free endpoint has no daily cap (about 40 calls a minute), so two or three
+boxes a day is easy; OpenRouter's backup adds 50 calls a day on top.
+`sherpa providers` shows how many calls you've made today.
 
 ---
 

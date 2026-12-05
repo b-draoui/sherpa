@@ -36,8 +36,11 @@ scope-checked IP — the model is never involved here.
 chat-completions API, which covers Groq, Gemini (via its compatibility endpoint),
 OpenAI, OpenRouter, and a local Ollama. A second path handles Anthropic's native
 Messages API. Callers ask for a *role* ("planner" or "coach") and get text back;
-they never learn which vendor answered. Rate limits surface as a clear message,
-since they're expected on a free tier.
+they never learn which vendor answered. Each role has a primary model and a list
+of fallbacks. A 429 or 5xx is retried with backoff (honouring `Retry-After`); if the
+model stays unavailable, the client moves to the next fallback the user has a key
+for. Successful calls are counted per provider per day in `~/.sherpa/usage.json`,
+which `sherpa providers` reports.
 
 **`prompts.py`** — the planner and coach system prompts. The pedagogy — nudge
 first, answer last, never leak a flag — lives here as much as in the code, so
