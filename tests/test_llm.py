@@ -60,7 +60,7 @@ from sherpa.llm import TransientError
 
 
 def chain_config(monkeypatch, keys):
-    for env in ("OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
+    for env in ("NVIDIA_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
         monkeypatch.delenv(env, raising=False)
     for env in keys:
         monkeypatch.setenv(env, "k")
@@ -82,16 +82,19 @@ def fake_client(monkeypatch, cfg, behaviour, tmp_path):
     return c, calls
 
 
-def test_default_profile_is_glm_on_openrouter(monkeypatch):
+def test_default_chains_put_full_models_first(monkeypatch):
     cfg = chain_config(monkeypatch, [])
-    planner = cfg.profiles["planner"]
-    assert planner.provider == "openrouter"
-    assert "glm-5.3" in planner.model
-    assert [p.provider for p in planner.fallbacks] == ["gemini", "groq"]
+    planner, coach = cfg.profiles["planner"], cfg.profiles["coach"]
+    assert (planner.provider, planner.model) == ("nvidia", "z-ai/glm-5.3")
+    assert coach.provider == "nvidia" and "deepseek" in coach.model
+    # every free backup is reachable from both roles
+    for prof in (planner, coach):
+        assert {p.provider for p in prof.chain()} >= {"nvidia", "openrouter", "gemini", "groq"}
+        assert prof.chain()[-1].provider == "groq"
 
 
 def test_retries_then_succeeds_on_same_model(monkeypatch, tmp_path):
-    cfg = chain_config(monkeypatch, ["OPENROUTER_API_KEY"])
+    cfg = chain_config(monkeypatch, ["NVIDIA_API_KEY"])
 
     def behaviour(model, n):
         if n == 1:
@@ -100,22 +103,24 @@ def test_retries_then_succeeds_on_same_model(monkeypatch, tmp_path):
 
     c, calls = fake_client(monkeypatch, cfg, behaviour, tmp_path)
     assert c.complete("coach", "s", "u") == "ok"
-    assert len(calls) == 2 and c.last_used.provider == "openrouter"
+    assert len(calls) == 2 and c.last_used.provider == "nvidia"
 
 
 def test_falls_back_when_primary_stays_rate_limited(monkeypatch, tmp_path):
-    cfg = chain_config(monkeypatch, ["OPENROUTER_API_KEY", "GEMINI_API_KEY"])
+    cfg = chain_config(monkeypatch, ["NVIDIA_API_KEY", "OPENROUTER_API_KEY"])
 
     def behaviour(model, n):
-        if "glm" in model:
+        if not model.endswith(":free"):
             raise TransientError("HTTP 429")
-        return "from gemini"
+        return "from openrouter"
 
     c, calls = fake_client(monkeypatch, cfg, behaviour, tmp_path)
-    assert c.complete("planner", "s", "u") == "from gemini"
-    assert calls.count(cfg.profiles["planner"].model) == llm_mod.RETRIES + 1
-    assert c.last_used.provider == "gemini"
-    assert llm_mod.load_usage() == {"gemini": 1}
+    assert c.complete("planner", "s", "u") == "from openrouter"
+    # both NVIDIA models were retried before moving on
+    assert calls.count("z-ai/glm-5.3") == llm_mod.RETRIES + 1
+    assert calls.count("deepseek-ai/deepseek-v4-pro-0813") == llm_mod.RETRIES + 1
+    assert c.last_used.model == "deepseek/deepseek-v4-flash:free"
+    assert llm_mod.load_usage() == {"openrouter": 1}
 
 
 def test_skips_fallbacks_without_a_key(monkeypatch, tmp_path):
@@ -126,10 +131,10 @@ def test_skips_fallbacks_without_a_key(monkeypatch, tmp_path):
 
 
 def test_non_transient_error_moves_on_without_retry(monkeypatch, tmp_path):
-    cfg = chain_config(monkeypatch, ["OPENROUTER_API_KEY", "GEMINI_API_KEY"])
+    cfg = chain_config(monkeypatch, ["NVIDIA_API_KEY", "OPENROUTER_API_KEY"])
 
     def behaviour(model, n):
-        if "glm" in model:
+        if n == 1:
             raise LLMError("HTTP 404: model not found")
         return "ok"
 
@@ -143,7 +148,7 @@ def test_no_keys_at_all_raises_config_error(monkeypatch):
     cfg = chain_config(monkeypatch, [])
     with pytest.raises(ConfigError) as exc:
         LLMClient(cfg).complete("coach", "s", "u")
-    assert "OPENROUTER_API_KEY" in str(exc.value)
+    assert "NVIDIA_API_KEY" in str(exc.value)
 
 
 def test_extra_body_and_headers_reach_the_request(monkeypatch):

@@ -129,8 +129,8 @@ agent can coach you through a box with the same nudge-first rules. See
 - **[nmap](https://nmap.org)** — recommended, for service detection. On Kali it's
   already there; otherwise `sudo apt install nmap` or the equivalent.
 - **[tmux](https://github.com/tmux/tmux)** — optional, only for `coach --look`.
-- **One API key** for a language model. The default is GLM-5.3 Flash on
-  OpenRouter's free tier, which costs nothing. More on that below.
+- **One free API key** for a language model (NVIDIA's, ideally). More on that
+  below.
 
 ---
 
@@ -170,39 +170,47 @@ pip install -e '.[embeddings]'
 
 ## Getting a free API key
 
-Sherpa needs a language model to plan and to reword hints. The default is
-**GLM-5.3 Flash** from Z.ai, served free on OpenRouter (no credit card). The GLM-5.3
-family was trained hard on coding and security, so its hints hold up on real boxes.
+Sherpa needs a language model to plan and to reword hints. Every default is free,
+and the models are picked for how well they actually do on security work:
 
-1. Create a key at <https://openrouter.ai/keys>.
-2. In the project folder, copy the example environment file:
+| role | tried in this order |
+|------|---------------------|
+| planner (once per box) | GLM-5.3 → DeepSeek V4 Pro (NVIDIA) → DeepSeek V4 Flash → GLM-5.3 Flash (OpenRouter) → Gemini Flash → gpt-oss-120b (Groq) |
+| coach (rewording hints) | DeepSeek V4.1 Flash (NVIDIA) → DeepSeek V4 Flash → GLM-5.3 Flash (OpenRouter) → Gemini Flash → gpt-oss-120b (Groq) |
+
+GLM-5.3 and DeepSeek V4 are the strongest open-weight models on independent cyber
+evaluations; NVIDIA serves the full-size versions for free. Gemini and Groq come
+last because they're noticeably weaker on security.
+
+1. Get a free NVIDIA key at <https://build.nvidia.com> (sign in, then "Get API Key").
+2. Get a free OpenRouter key at <https://openrouter.ai/keys> as a backup.
+3. Copy the example environment file and paste the keys in:
    ```bash
    cp .env.example .env
    ```
-3. Open `.env` and paste your key:
    ```
-   OPENROUTER_API_KEY=your-key-here
+   NVIDIA_API_KEY=nvapi-...
+   OPENROUTER_API_KEY=sk-or-...
    ```
 4. Check it works:
    ```bash
    sherpa providers
    ```
-   You should see `openrouter` marked reachable, and the model chain for each role.
+   You should see the providers reachable and each role's model chain. A model id a
+   provider stopped serving is flagged in yellow, so you can swap it in `sherpa.yaml`.
 
-**Add a backup key or two.** Free tiers have daily caps. If you also set
-`GEMINI_API_KEY` ([free key](https://aistudio.google.com/apikey)) or
-`GROQ_API_KEY` ([free key](https://console.groq.com/keys)), Sherpa retries a
-rate-limited call, then falls back to the next model you have a key for, so a busy
-free tier doesn't stop your session. Or run fully offline with a local
-[Ollama](https://ollama.com) model.
+A busy model is retried, then Sherpa moves down the list and skips any provider you
+have no key for. `GEMINI_API_KEY` and `GROQ_API_KEY` are optional extra backups. Or
+run fully offline with a local [Ollama](https://ollama.com) model.
 
 ### How many boxes a day does the free tier cover?
 
 A box costs one planner call at `sherpa scan`, plus one call each time you ask
 `sherpa coach` a *specific* question. A plain `sherpa coach` / `sherpa next` serves
-the stored hint and costs nothing. A typical box lands around 10 to 20 calls, so
-two or three boxes a day fit in OpenRouter's free daily allowance, and the backup
-keys absorb any overflow. `sherpa providers` shows how many calls you've made today.
+the stored hint and costs nothing. A typical box lands around 10 to 20 calls.
+NVIDIA's free endpoint has no daily cap (about 40 calls a minute), so two or three
+boxes a day is easy; OpenRouter's backup adds 50 calls a day on top.
+`sherpa providers` shows how many calls you've made today.
 
 ---
 

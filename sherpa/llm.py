@@ -9,7 +9,7 @@ import requests
 
 from .config import STATE_DIR, Config, Profile
 
-TIMEOUT = 120
+TIMEOUT = 300        # big free models can be slow to plan a whole box
 RETRIES = 2            # extra attempts on the same model after a 429 / 5xx
 BACKOFF_CAP = 20.0     # never sleep longer than this between attempts
 USAGE_FILE = STATE_DIR / "usage.json"
@@ -96,6 +96,21 @@ class LLMClient:
     @staticmethod
     def _sleep(seconds: float) -> None:
         time.sleep(seconds)
+
+    def list_models(self, provider: str) -> set[str] | None:
+        """Model ids the provider says it serves, or None if it can't be asked."""
+        try:
+            pcfg = self.config.provider_config(provider)
+            key = self.config.api_key(provider)
+            if pcfg.get("api") == "anthropic":
+                return None
+            resp = requests.get(pcfg["base_url"].rstrip("/") + "/models",
+                                headers={"Authorization": f"Bearer {key}"}, timeout=30)
+            if resp.status_code >= 400:
+                return None
+            return {m.get("id", "") for m in resp.json().get("data", [])}
+        except Exception:
+            return None
 
     def ping(self, provider: str) -> tuple[bool, str]:
         try:

@@ -16,26 +16,35 @@ scope:
   allow_public: false   # keep this false unless you know exactly what you're doing
 
 # Which model does what. "planner" builds the solution map once per room and
-# wants a capable model; "coach" serves hints and can be cheaper/faster.
-# If the main model is rate-limited, Sherpa retries, then tries each fallback
-# you have a key for.
+# wants the strongest model; "coach" rewords hints and should be quick.
+# Each list is tried top to bottom: a busy model is retried, then Sherpa moves
+# on, skipping any provider you have no key for. `sherpa providers` shows the
+# chain and flags a model id a provider no longer serves.
 profiles:
   planner:
-    provider: openrouter
-    model: z-ai/glm-5.3-flash:free
+    provider: nvidia
+    model: z-ai/glm-5.3
     fallbacks:
+      - { provider: nvidia, model: deepseek-ai/deepseek-v4-pro-0813 }
+      - { provider: openrouter, model: "deepseek/deepseek-v4-flash:free" }
+      - { provider: openrouter, model: "z-ai/glm-5.3-flash:free" }
       - { provider: gemini, model: gemini-flash-latest }
       - { provider: groq, model: openai/gpt-oss-120b }
   coach:
-    provider: openrouter
-    model: z-ai/glm-5.3-flash:free
+    provider: nvidia
+    model: deepseek-ai/deepseek-v4.1-flash
     fallbacks:
+      - { provider: openrouter, model: "deepseek/deepseek-v4-flash:free" }
+      - { provider: openrouter, model: "z-ai/glm-5.3-flash:free" }
       - { provider: gemini, model: gemini-flash-latest }
       - { provider: groq, model: openai/gpt-oss-120b }
 
 # Provider endpoints. All of these speak the OpenAI chat API except where
 # noted. You rarely need to touch this — just set the matching key in .env.
 providers:
+  nvidia:
+    base_url: https://integrate.api.nvidia.com/v1
+    api_key_env: NVIDIA_API_KEY
   openrouter:
     base_url: https://openrouter.ai/api/v1
     api_key_env: OPENROUTER_API_KEY

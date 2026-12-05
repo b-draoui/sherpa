@@ -18,33 +18,43 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "allow": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
         "allow_public": False,
     },
-    # Default: GLM-5.3 Flash through OpenRouter's free tier (strong on security,
-    # no card needed). If it is rate-limited or down, Sherpa walks the fallback
-    # list and skips any provider you have no key for.
+    # Ordered best-first for security work, all free. Sherpa retries a busy
+    # model, then walks down the list, skipping providers you have no key for.
+    # Full-size models live on NVIDIA's free endpoint (no daily cap, ~40 req/min);
+    # OpenRouter's :free models are capped at 50 calls/day per account.
     "profiles": {
         "planner": {
-            "provider": "openrouter",
-            "model": "z-ai/glm-5.3-flash:free",
+            "provider": "nvidia",
+            "model": "z-ai/glm-5.3",
             "fallbacks": [
+                {"provider": "nvidia", "model": "deepseek-ai/deepseek-v4-pro-0813"},
+                {"provider": "openrouter", "model": "deepseek/deepseek-v4-flash:free"},
+                {"provider": "openrouter", "model": "z-ai/glm-5.3-flash:free"},
                 {"provider": "gemini", "model": "gemini-flash-latest"},
                 {"provider": "groq", "model": "openai/gpt-oss-120b"},
             ],
         },
         "coach": {
-            "provider": "openrouter",
-            "model": "z-ai/glm-5.3-flash:free",
+            "provider": "nvidia",
+            "model": "deepseek-ai/deepseek-v4.1-flash",
             "fallbacks": [
+                {"provider": "openrouter", "model": "deepseek/deepseek-v4-flash:free"},
+                {"provider": "openrouter", "model": "z-ai/glm-5.3-flash:free"},
                 {"provider": "gemini", "model": "gemini-flash-latest"},
                 {"provider": "groq", "model": "openai/gpt-oss-120b"},
             ],
         },
     },
     "providers": {
+        "nvidia": {
+            "base_url": "https://integrate.api.nvidia.com/v1",
+            "api_key_env": "NVIDIA_API_KEY",
+        },
         "openrouter": {
             "base_url": "https://openrouter.ai/api/v1",
             "api_key_env": "OPENROUTER_API_KEY",
-            # GLM-5.3 thinks before answering; keep it short so the reasoning
-            # does not eat the whole token budget on a free tier.
+            # Reasoning models think before answering; keep it short so the
+            # thinking does not eat the whole token budget on a free tier.
             "extra_body": {"reasoning": {"effort": "low"}},
             "headers": {"X-Title": "Sherpa CTF coach"},
         },

@@ -84,11 +84,10 @@ def cmd_init(args) -> None:
     console.print(table)
 
     console.print(Panel.fit(
-        "Set a provider key before scanning. The free default is GLM-5.3 Flash\n"
-        "on OpenRouter (no card needed):\n"
-        "  1. get a key at https://openrouter.ai/keys\n"
-        "  2. put it in a .env file:  OPENROUTER_API_KEY=...\n"
-        "  3. optional backups: GEMINI_API_KEY, GROQ_API_KEY\n"
+        "Set free provider keys in a .env file before scanning:\n"
+        "  1. NVIDIA_API_KEY      https://build.nvidia.com  (main: GLM-5.3, DeepSeek V4)\n"
+        "  2. OPENROUTER_API_KEY  https://openrouter.ai/keys  (backup)\n"
+        "  3. optional extra backups: GEMINI_API_KEY, GROQ_API_KEY\n"
         "Then:  sherpa providers",
         title="Next step", border_style="cyan"))
 
@@ -105,11 +104,22 @@ def cmd_providers(args) -> None:
         mark = "[green]yes[/green]" if ok else "[red]no[/red]"
         table.add_row(name, mark, detail if not ok else "")
     console.print(table)
+    catalogs: dict[str, set[str] | None] = {}
+
+    def tag(p) -> str:
+        if not cfg.has_key(p.provider):
+            return " [dim](no key, skipped)[/dim]"
+        if p.provider not in catalogs:
+            catalogs[p.provider] = llm.list_models(p.provider)
+        ids = catalogs[p.provider]
+        if ids and p.model not in ids:
+            return " [yellow](not served any more? fix it in sherpa.yaml)[/yellow]"
+        return ""
+
     for role, prof in cfg.profiles.items():
-        chain = " -> ".join(
-            f"{p.provider}:{p.model}" + ("" if cfg.has_key(p.provider) else " [dim](no key)[/dim]")
-            for p in prof.chain())
-        console.print(f"[dim]{role}:[/dim] {chain}")
+        console.print(f"[bold]{role}[/bold] tries, in order:")
+        for i, p in enumerate(prof.chain(), 1):
+            console.print(f"  {i}. {p.provider}:{p.model}{tag(p)}")
     usage = load_usage()
     if usage:
         used = ", ".join(f"{k}={v}" for k, v in sorted(usage.items()))
