@@ -17,17 +17,29 @@ scope:
 
 # Which model does what. "planner" builds the solution map once per room and
 # wants a capable model; "coach" serves hints and can be cheaper/faster.
+# If the main model is rate-limited, Sherpa retries, then tries each fallback
+# you have a key for.
 profiles:
   planner:
-    provider: gemini
-    model: gemini-flash-latest
+    provider: openrouter
+    model: z-ai/glm-5.3-flash:free
+    fallbacks:
+      - { provider: gemini, model: gemini-flash-latest }
+      - { provider: groq, model: openai/gpt-oss-120b }
   coach:
-    provider: gemini
-    model: gemini-flash-latest
+    provider: openrouter
+    model: z-ai/glm-5.3-flash:free
+    fallbacks:
+      - { provider: gemini, model: gemini-flash-latest }
+      - { provider: groq, model: openai/gpt-oss-120b }
 
 # Provider endpoints. All of these speak the OpenAI chat API except where
 # noted. You rarely need to touch this — just set the matching key in .env.
 providers:
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    api_key_env: OPENROUTER_API_KEY
+    extra_body: { reasoning: { effort: low } }
   gemini:
     base_url: https://generativelanguage.googleapis.com/v1beta/openai/
     api_key_env: GEMINI_API_KEY

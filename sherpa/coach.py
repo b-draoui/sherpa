@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import playbooks as pb
+from .config import ConfigError
 from .llm import LLMClient, LLMError
 from .prompts import COACH_SYSTEM
 from .session import Session, Stage
@@ -60,7 +61,8 @@ def give_hint(
         try:
             text = _reword(llm, stage, rung_index, rung_text, message, look_context)
             used_llm = True
-        except LLMError:
+        except (LLMError, ConfigError):
+            # No key or every model busy: the stored rung is still a good hint.
             text = rung_text
 
     book = _playbook_for(stage)

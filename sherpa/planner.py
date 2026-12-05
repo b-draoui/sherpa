@@ -30,7 +30,7 @@ def build_session(
     grounding = knowledge.grounding_for(query)
     user = _planner_prompt(recon, level, writeup, relevant, grounding, tasks)
     raw = llm.complete("planner", PLANNER_SYSTEM, user,
-                       temperature=0.2, max_tokens=4000, want_json=True)
+                       temperature=0.2, max_tokens=6000, want_json=True)
     try:
         data = extract_json(raw)
     except ValueError as exc:

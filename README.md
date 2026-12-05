@@ -129,8 +129,8 @@ agent can coach you through a box with the same nudge-first rules. See
 - **[nmap](https://nmap.org)** — recommended, for service detection. On Kali it's
   already there; otherwise `sudo apt install nmap` or the equivalent.
 - **[tmux](https://github.com/tmux/tmux)** — optional, only for `coach --look`.
-- **One API key** for a language model. The free tier of Google Gemini is the
-  default and costs nothing. More on that below.
+- **One API key** for a language model. The default is GLM-5.3 Flash on
+  OpenRouter's free tier, which costs nothing. More on that below.
 
 ---
 
@@ -170,28 +170,39 @@ pip install -e '.[embeddings]'
 
 ## Getting a free API key
 
-Sherpa needs a language model to plan and to reword hints. The default is Google
-Gemini's free tier — no credit card.
+Sherpa needs a language model to plan and to reword hints. The default is
+**GLM-5.3 Flash** from Z.ai, served free on OpenRouter (no credit card). The GLM-5.3
+family was trained hard on coding and security, so its hints hold up on real boxes.
 
-1. Go to <https://aistudio.google.com/apikey> and create a key.
+1. Create a key at <https://openrouter.ai/keys>.
 2. In the project folder, copy the example environment file:
    ```bash
    cp .env.example .env
    ```
 3. Open `.env` and paste your key:
    ```
-   GEMINI_API_KEY=your-key-here
+   OPENROUTER_API_KEY=your-key-here
    ```
 4. Check it works:
    ```bash
    sherpa providers
    ```
-   You should see `gemini` marked reachable.
+   You should see `openrouter` marked reachable, and the model chain for each role.
 
-Prefer something else? [Groq](https://console.groq.com/keys) is also free — set
-`GROQ_API_KEY` instead and point the profiles at it in `sherpa.yaml`. Or run fully
-offline with a local [Ollama](https://ollama.com) model. You're never tied to one
-provider.
+**Add a backup key or two.** Free tiers have daily caps. If you also set
+`GEMINI_API_KEY` ([free key](https://aistudio.google.com/apikey)) or
+`GROQ_API_KEY` ([free key](https://console.groq.com/keys)), Sherpa retries a
+rate-limited call, then falls back to the next model you have a key for, so a busy
+free tier doesn't stop your session. Or run fully offline with a local
+[Ollama](https://ollama.com) model.
+
+### How many boxes a day does the free tier cover?
+
+A box costs one planner call at `sherpa scan`, plus one call each time you ask
+`sherpa coach` a *specific* question. A plain `sherpa coach` / `sherpa next` serves
+the stored hint and costs nothing. A typical box lands around 10 to 20 calls, so
+two or three boxes a day fit in OpenRouter's free daily allowance, and the backup
+keys absorb any overflow. `sherpa providers` shows how many calls you've made today.
 
 ---
 

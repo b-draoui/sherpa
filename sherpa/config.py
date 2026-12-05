@@ -18,11 +18,36 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "allow": ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"],
         "allow_public": False,
     },
+    # Default: GLM-5.3 Flash through OpenRouter's free tier (strong on security,
+    # no card needed). If it is rate-limited or down, Sherpa walks the fallback
+    # list and skips any provider you have no key for.
     "profiles": {
-        "planner": {"provider": "gemini", "model": "gemini-flash-latest"},
-        "coach": {"provider": "gemini", "model": "gemini-flash-latest"},
+        "planner": {
+            "provider": "openrouter",
+            "model": "z-ai/glm-5.3-flash:free",
+            "fallbacks": [
+                {"provider": "gemini", "model": "gemini-flash-latest"},
+                {"provider": "groq", "model": "openai/gpt-oss-120b"},
+            ],
+        },
+        "coach": {
+            "provider": "openrouter",
+            "model": "z-ai/glm-5.3-flash:free",
+            "fallbacks": [
+                {"provider": "gemini", "model": "gemini-flash-latest"},
+                {"provider": "groq", "model": "openai/gpt-oss-120b"},
+            ],
+        },
     },
     "providers": {
+        "openrouter": {
+            "base_url": "https://openrouter.ai/api/v1",
+            "api_key_env": "OPENROUTER_API_KEY",
+            # GLM-5.3 thinks before answering; keep it short so the reasoning
+            # does not eat the whole token budget on a free tier.
+            "extra_body": {"reasoning": {"effort": "low"}},
+            "headers": {"X-Title": "Sherpa CTF coach"},
+        },
         "gemini": {
             "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
             "api_key_env": "GEMINI_API_KEY",
@@ -57,6 +82,11 @@ class Profile:
 
     provider: str
     model: str
+    fallbacks: list["Profile"] = field(default_factory=list)
+
+    def chain(self) -> list["Profile"]:
+        """The primary model first, then each fallback in order."""
+        return [self, *self.fallbacks]
 
 
 @dataclass
@@ -75,6 +105,12 @@ class Config:
                 f"{', '.join(sorted(self.providers))}."
             )
         return self.providers[name]
+
+    def has_key(self, provider: str) -> bool:
+        try:
+            return bool(self.api_key(provider))
+        except ConfigError:
+            return False
 
     def api_key(self, provider: str) -> str:
         pcfg = self.provider_config(provider)
@@ -110,6 +146,17 @@ def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any
     return out
 
 
+def _profile(role: str, spec: Any) -> Profile:
+    if not isinstance(spec, dict) or "provider" not in spec or "model" not in spec:
+        raise ConfigError(f"Profile '{role}' needs a provider and a model.")
+    fallbacks = []
+    for fb in spec.get("fallbacks") or []:
+        if not isinstance(fb, dict) or "provider" not in fb or "model" not in fb:
+            raise ConfigError(f"Each fallback of '{role}' needs a provider and a model.")
+        fallbacks.append(Profile(provider=fb["provider"], model=fb["model"]))
+    return Profile(provider=spec["provider"], model=spec["model"], fallbacks=fallbacks)
+
+
 def load_config(path: str | None = None) -> Config:
     load_dotenv()
 
@@ -129,10 +176,8 @@ def load_config(path: str | None = None) -> Config:
         raise ConfigError(f"level must be one of {LEVELS}, got '{level}'.")
 
     scope = merged.get("scope", {})
-    profiles = {
-        role: Profile(provider=spec["provider"], model=spec["model"])
-        for role, spec in merged["profiles"].items()
-    }
+    profiles = {role: _profile(role, spec)
+                for role, spec in merged["profiles"].items()}
 
     return Config(
         level=level,
