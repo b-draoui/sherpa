@@ -26,16 +26,16 @@ profiles:
     model: z-ai/glm-5.3
     fallbacks:
       - { provider: nvidia, model: deepseek-ai/deepseek-v4-pro-0813 }
-      - { provider: openrouter, model: "deepseek/deepseek-v4-flash:free" }
-      - { provider: openrouter, model: "z-ai/glm-5.3-flash:free" }
+      - { provider: openrouter, model: "nvidia/nemotron-3-ultra-550b-a55b:free" }
+      - { provider: openrouter, model: "google/gemma-4-31b-it:free" }
       - { provider: gemini, model: gemini-flash-latest }
       - { provider: groq, model: openai/gpt-oss-120b }
   coach:
     provider: nvidia
     model: deepseek-ai/deepseek-v4.1-flash
     fallbacks:
-      - { provider: openrouter, model: "deepseek/deepseek-v4-flash:free" }
-      - { provider: openrouter, model: "z-ai/glm-5.3-flash:free" }
+      - { provider: openrouter, model: "nvidia/nemotron-3-ultra-550b-a55b:free" }
+      - { provider: openrouter, model: "google/gemma-4-31b-it:free" }
       - { provider: gemini, model: gemini-flash-latest }
       - { provider: groq, model: openai/gpt-oss-120b }
 

@@ -21,15 +21,15 @@ DEFAULT_CONFIG: dict[str, Any] = {
     # Ordered best-first for security work, all free. Sherpa retries a busy
     # model, then walks down the list, skipping providers you have no key for.
     # Full-size models live on NVIDIA's free endpoint (no daily cap, ~40 req/min);
-    # OpenRouter's :free models are capped at 50 calls/day per account.
+    # OpenRouter's :free models are weaker and capped at 50 calls/day per account.
     "profiles": {
         "planner": {
             "provider": "nvidia",
             "model": "z-ai/glm-5.3",
             "fallbacks": [
                 {"provider": "nvidia", "model": "deepseek-ai/deepseek-v4-pro-0813"},
-                {"provider": "openrouter", "model": "deepseek/deepseek-v4-flash:free"},
-                {"provider": "openrouter", "model": "z-ai/glm-5.3-flash:free"},
+                {"provider": "openrouter", "model": "nvidia/nemotron-3-ultra-550b-a55b:free"},
+                {"provider": "openrouter", "model": "google/gemma-4-31b-it:free"},
                 {"provider": "gemini", "model": "gemini-flash-latest"},
                 {"provider": "groq", "model": "openai/gpt-oss-120b"},
             ],
@@ -38,8 +38,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "provider": "nvidia",
             "model": "deepseek-ai/deepseek-v4.1-flash",
             "fallbacks": [
-                {"provider": "openrouter", "model": "deepseek/deepseek-v4-flash:free"},
-                {"provider": "openrouter", "model": "z-ai/glm-5.3-flash:free"},
+                {"provider": "openrouter", "model": "nvidia/nemotron-3-ultra-550b-a55b:free"},
+                {"provider": "openrouter", "model": "google/gemma-4-31b-it:free"},
                 {"provider": "gemini", "model": "gemini-flash-latest"},
                 {"provider": "groq", "model": "openai/gpt-oss-120b"},
             ],

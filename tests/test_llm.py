@@ -119,7 +119,7 @@ def test_falls_back_when_primary_stays_rate_limited(monkeypatch, tmp_path):
     # both NVIDIA models were retried before moving on
     assert calls.count("z-ai/glm-5.3") == llm_mod.RETRIES + 1
     assert calls.count("deepseek-ai/deepseek-v4-pro-0813") == llm_mod.RETRIES + 1
-    assert c.last_used.model == "deepseek/deepseek-v4-flash:free"
+    assert c.last_used.model == "nvidia/nemotron-3-ultra-550b-a55b:free"
     assert llm_mod.load_usage() == {"openrouter": 1}
 
 
